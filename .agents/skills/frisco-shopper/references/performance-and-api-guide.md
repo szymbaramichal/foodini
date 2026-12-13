@@ -30,8 +30,8 @@ Frisco.pl is a client-side SPA that queries an internal REST API under `/app/com
 ### 2.1. Authentication & Headers
 
 - **Session JWT**: Stored in the browser cookie named `sessionIdN`.
+- **User ID**: Stored in the browser cookie named `userIdN` (also present in the JWT payload / API URLs, e.g. `1734113`).
 - **Authorization Header**: `Authorization: Bearer <sessionIdN>`
-- **User ID**: Found in the JWT payload or captured from API URLs (e.g. `1734113`).
 
 ### 2.2. Fast Product Search Endpoint (JSON)
 
@@ -62,24 +62,38 @@ Accept: application/json
 - **Response latency**: ~100 ms.
 - Returns the complete list of cart items, product objects, quantities, line pricing, and delivery thresholds (`pricing.tillFreeDelivery`).
 
-### 2.4. Product Add / Mutation Endpoint (JSON)
+### 2.4. Single Product Live Details Endpoint (JSON)
 
 ```http
-POST /app/commerce/api/v1/users/{userId}/calendar/Van/products/{productId}
+GET /app/commerce/api/v1/users/{userId}/offer/products/{productId}
+Authorization: Bearer {sessionIdN}
+Accept: application/json
+```
+
+- Used to verify live stock (`isAvailable`), current unit price, and `grammage`/`unitOfMeasure` for cached `productId` entries from `mappings.json`.
+
+### 2.5. Atomic Cart Update & Deletion Endpoint (JSON)
+
+```http
+PUT /app/commerce/api/v1/users/{userId}/cart
 Authorization: Bearer {sessionIdN}
 Content-Type: application/json
 
 {
-  "postcode": "03-840",
-  "shippingAddress": { ... }
+  "products": [
+    { "productId": "132948", "quantity": 2 },
+    { "productId": "599", "quantity": 2 }
+  ]
 }
 ```
 
-Can be invoked directly via `fetch()` inside the authenticated Playwright browser context (`page.evaluate()`) without leaving the active tab.
+- **Preferred mutation path** (used by `updateCartApi` in `foodini-ui/scripts/frisco-browser.ts`).
+- Replaces the cart's product list atomically in a single HTTP request: handles adding new items, changing quantities, and deleting items (by omitting them from `products`).
+- Note: Always read the current cart first via `GET /cart` (`getCartApi`) before applying partial modifications so existing items are preserved.
 
-### 2.5. Cart Item Deletion
+### 2.6. UI Fallback for Cart Item Deletion
 
-On the cart page (`https://www.frisco.pl/stn,cart`):
+If UI interaction is ever needed on the cart page (`https://www.frisco.pl/stn,cart`):
 
 - **Delete Button Selector**: `button.horizontal-product-box__delete-button` or `.mini-product-box_remove`.
 - Directly removes the item in one click. Note: Decrementing quantity with the minus button on individual product pages (`/pid,...`) often fails to drop items when reaching 0.
@@ -99,11 +113,11 @@ On the cart page (`https://www.frisco.pl/stn,cart`):
 
 ## 4. Key Rules for Agents & Contributors
 
-1. **Always persist resolved `productId` into `mappings.json`**:
-   - Once a product match is confirmed (e.g. chicken breast `132948`, washed baby spinach `41809`), save its `productId` to prevent redundant search queries on subsequent orders.
+1. **Always persist resolved `productId` and package metadata into `mappings.json`**:
+   - Once a product match is confirmed (e.g. chicken breast `132948`, washed baby spinach `41809`, frozen stir-fry vegetables `599`), save its `productId`, `packageUnit`, and `packageAmount` to prevent redundant search queries and wrong package-count calculations on subsequent orders.
 2. **Avoid hardcoded `waitForTimeout` calls**:
    - Prefer `waitForSelector`, network idle detection, or direct API evaluation.
-3. **Delete items only via the `/stn,cart` page**:
-   - Always target `button.horizontal-product-box__delete-button` on the cart view to reliably remove unwanted items.
+3. **Modify or delete items via `PUT /cart` (`updateCartApi`)**:
+   - Prefer `getCartApi` + `updateCartApi` for atomic edits and deletions. Use `button.horizontal-product-box__delete-button` on `/stn,cart` only as a UI fallback.
 4. **Account for the automatic promotional leaflet**:
    - Frisco automatically appends a free promotional flyer (`FRISCO Ulotka hity tygodnia`, pid `157372`, price `0.00 zł`). A 30-item Foodini grocery list will therefore result in 31 total lines in Frisco's backend cart.

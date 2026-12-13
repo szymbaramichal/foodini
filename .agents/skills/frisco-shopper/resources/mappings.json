@@ -465,6 +465,66 @@
       "name": "Koperek świeży",
       "preferredQuery": "Koperek świeży",
       "productId": "3865"
+    },
+    "fresh-parsley": {
+      "name": "Natka pietruszki",
+      "preferredQuery": "Natka pietruszki",
+      "packageUnit": "pack",
+      "packageAmount": 1,
+      "productId": "3617"
+    },
+    "mustard": {
+      "name": "Musztarda",
+      "preferredQuery": "Musztarda",
+      "productId": "9736"
+    },
+    "frozen-veg-trio": {
+      "name": "Mrożone trio warzywne",
+      "preferredQuery": "warzywa na patelnię mrożone",
+      "packageUnit": "g",
+      "packageAmount": 450,
+      "productId": "599"
+    },
+    "konjac-noodles": {
+      "name": "Makaron konjac",
+      "preferredQuery": "Makaron konjac",
+      "packageUnit": "pack",
+      "packageAmount": 1,
+      "productId": "93901"
+    },
+    "tahini-peanut-butter": {
+      "name": "Tahini lub masło orzechowe",
+      "preferredQuery": "Tahini lub masło orzechowe",
+      "productId": "125129"
+    },
+    "soy-sauce": {
+      "name": "Sos sojowy",
+      "preferredQuery": "Sos sojowy",
+      "productId": "145078"
+    },
+    "frankfurters": {
+      "name": "Frankfurterki (z szynki lub drobiowe)",
+      "preferredQuery": "Frankfurterki",
+      "packageUnit": "pcs",
+      "packageAmount": 6,
+      "productId": "133701"
+    },
+    "ketchup": {
+      "name": "Ketchup",
+      "preferredQuery": "Ketchup",
+      "productId": "1092"
+    },
+    "pickles": {
+      "name": "Ogórki kiszone",
+      "preferredQuery": "Ogórki kiszone",
+      "packageUnit": "pcs",
+      "packageAmount": 6,
+      "productId": "125163"
+    },
+    "vegetable-broth": {
+      "name": "Bulion warzywny (lub woda)",
+      "preferredQuery": "Bulion warzywny",
+      "productId": "111057"
     }
   }
 }
