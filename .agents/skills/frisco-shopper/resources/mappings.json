@@ -378,6 +378,93 @@
       "name": "Ser mozzarella",
       "preferredQuery": "Ser mozzarella",
       "productId": "144122"
+    },
+    "salad-greens": {
+      "name": "Mix sałat (lub sałata)",
+      "preferredQuery": "Mix sałat",
+      "productId": "16510"
+    },
+    "blueberries": {
+      "name": "Borówki amerykańskie (lub maliny)",
+      "preferredQuery": "Borówki amerykańskie",
+      "productId": "12037"
+    },
+    "kiwi": {
+      "name": "Kiwi",
+      "preferredQuery": "Kiwi",
+      "productId": "4041"
+    },
+    "walnuts": {
+      "name": "Orzechy włoskie (lub migdały)",
+      "preferredQuery": "Orzechy włoskie",
+      "productId": "131565"
+    },
+    "chicken-thighs": {
+      "name": "Mięso z udek kurczaka",
+      "preferredQuery": "Mięso z udźca kurczaka",
+      "packageUnit": "g",
+      "packageAmount": 600,
+      "productId": "132947"
+    },
+    "carrot": {
+      "name": "Marchew",
+      "preferredQuery": "Marchew",
+      "productId": "4030"
+    },
+    "potatoes": {
+      "name": "Ziemniaki",
+      "preferredQuery": "Ziemniaki",
+      "productId": "107245"
+    },
+    "marjoram": {
+      "name": "Majeranek suszony",
+      "preferredQuery": "Majeranek suszony",
+      "productId": "144538"
+    },
+    "sweet-sour-sauce": {
+      "name": "Sos słodko-kwaśny (np. ze słoika)",
+      "preferredQuery": "Sos słodko-kwaśny",
+      "productId": "49"
+    },
+    "garam-masala": {
+      "name": "Garam masala",
+      "preferredQuery": "Garam masala",
+      "productId": "144709"
+    },
+    "baking-powder": {
+      "name": "Proszek do pieczenia",
+      "preferredQuery": "Proszek do pieczenia",
+      "productId": "10396"
+    },
+    "erythritol": {
+      "name": "Erytrytol (lub ksylitol)",
+      "preferredQuery": "Erytrytol",
+      "productId": "136882"
+    },
+    "wild-berries": {
+      "name": "Owoce leśne (maliny, borówki, jagody)",
+      "preferredQuery": "PROSTE HISTORIE Owoce lasów i sadów",
+      "productId": "112941"
+    },
+    "wheat-flour": {
+      "name": "Mąka pszenna lub orkiszowa",
+      "preferredQuery": "Mąka pszenna lub orkiszowa",
+      "productId": "144049"
+    },
+    "powdered-sugar": {
+      "name": "Cukier puder (lub erytrytol w pudrze)",
+      "preferredQuery": "Cukier puder",
+      "productId": "6954"
+    },
+    "smoked-salmon": {
+      "name": "Łosoś wędzony",
+      "preferredQuery": "Łosoś wędzony",
+      "productId": "5527"
+    },
+    "fresh-dill": {
+      "name": "Koperek świeży",
+      "preferredQuery": "Koperek świeży",
+      "productId": "3865"
     }
   }
 }
