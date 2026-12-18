@@ -1,4 +1,6 @@
+import { useState } from 'react'
 import { Icon } from './Icon.tsx'
+import { MealPickerDialog } from './MealPickerDialog.tsx'
 import { calculateDayCalories, isBatchLocked, portionLabel } from '../domain.ts'
 import type { MealPlanDay, MealSlot, MealType, PlanSettings, Recipe } from '../types.ts'
 
@@ -10,6 +12,7 @@ interface MealPlanSlotRowProps {
   isLocked: boolean
   onSelectRecipe: (recipe: Recipe) => void
   onToggleLock: () => void
+  onPickMeal: () => void
   onReroll: () => void
 }
 
@@ -21,6 +24,7 @@ function MealPlanSlotRow({
   isLocked,
   onSelectRecipe,
   onToggleLock,
+  onPickMeal,
   onReroll,
 }: MealPlanSlotRowProps) {
   const isLunch = mealType === 'lunch'
@@ -69,15 +73,26 @@ function MealPlanSlotRow({
           <Icon name={isLocked ? 'lock' : 'unlock'} size={18} />
         </button>
         {!slot.isLeftoverDay && (
-          <button
-            className="btn-icon"
-            disabled={isLocked}
-            onClick={onReroll}
-            aria-label={`Wylosuj inn${isLunch ? 'y obiad' : 'ą kolację'} na dzień ${dayIndex + 1}`}
-            title={`Wylosuj inn${isLunch ? 'y obiad' : 'ą kolację'}`}
-          >
-            <Icon name="shuffle" size={18} />
-          </button>
+          <>
+            <button
+              className="btn-icon"
+              disabled={isLocked}
+              onClick={onPickMeal}
+              aria-label={`Wybierz inn${isLunch ? 'y obiad' : 'ą kolację'} na dzień ${dayIndex + 1}`}
+              title={`Wybierz inn${isLunch ? 'y obiad' : 'ą kolację'}`}
+            >
+              <Icon name="edit" size={18} />
+            </button>
+            <button
+              className="btn-icon"
+              disabled={isLocked}
+              onClick={onReroll}
+              aria-label={`Wylosuj inn${isLunch ? 'y obiad' : 'ą kolację'} na dzień ${dayIndex + 1}`}
+              title={`Wylosuj inn${isLunch ? 'y obiad' : 'ą kolację'}`}
+            >
+              <Icon name="shuffle" size={18} />
+            </button>
+          </>
         )}
       </div>
     </div>
@@ -91,6 +106,7 @@ interface PlannerViewProps {
   onUpdateSettings: (updater: (prev: PlanSettings) => PlanSettings) => void
   onCreatePlan: () => void
   onToggleLock: (dayIndex: number, mealType: MealType) => void
+  onReplaceSlot: (dayIndex: number, mealType: MealType, recipeId: string) => void
   onRerollSlot: (dayIndex: number, mealType: MealType) => void
   onSelectRecipe: (recipe: Recipe) => void
   onNavigateToShopping: () => void
@@ -104,11 +120,17 @@ export function PlannerView({
   onUpdateSettings,
   onCreatePlan,
   onToggleLock,
+  onReplaceSlot,
   onRerollSlot,
   onSelectRecipe,
   onNavigateToShopping,
   onNavigateToRecipes,
 }: PlannerViewProps) {
+  const [editingSlot, setEditingSlot] = useState<{
+    dayIndex: number
+    mealType: MealType
+  } | null>(null)
+  const activeEditingSlot = editingSlot ? plan[editingSlot.dayIndex]?.[editingSlot.mealType] : null
   const cookingCount = plan.reduce(
     (sum, day) => sum + Number(!day.lunch.isLeftoverDay) + Number(!day.dinner.isLeftoverDay),
     0,
@@ -247,6 +269,7 @@ export function PlannerView({
                   isLocked={lunchLocked}
                   onSelectRecipe={onSelectRecipe}
                   onToggleLock={() => onToggleLock(index, 'lunch')}
+                  onPickMeal={() => setEditingSlot({ dayIndex: index, mealType: 'lunch' })}
                   onReroll={() => onRerollSlot(index, 'lunch')}
                 />
                 <MealPlanSlotRow
@@ -257,6 +280,7 @@ export function PlannerView({
                   isLocked={dinnerLocked}
                   onSelectRecipe={onSelectRecipe}
                   onToggleLock={() => onToggleLock(index, 'dinner')}
+                  onPickMeal={() => setEditingSlot({ dayIndex: index, mealType: 'dinner' })}
                   onReroll={() => onRerollSlot(index, 'dinner')}
                 />
               </div>
@@ -264,6 +288,24 @@ export function PlannerView({
           )
         })}
       </div>
+
+      {editingSlot && activeEditingSlot && (
+        <MealPickerDialog
+          key={`${editingSlot.dayIndex}:${editingSlot.mealType}`}
+          dayIndex={editingSlot.dayIndex}
+          mealType={editingSlot.mealType}
+          coversDays={activeEditingSlot.coversDays}
+          currentRecipeId={activeEditingSlot.recipeId}
+          recipes={allRecipes}
+          onChoose={recipeId => {
+            if (recipeId !== activeEditingSlot.recipeId) {
+              onReplaceSlot(editingSlot.dayIndex, editingSlot.mealType, recipeId)
+            }
+            setEditingSlot(null)
+          }}
+          onClose={() => setEditingSlot(null)}
+        />
+      )}
     </section>
   )
 }

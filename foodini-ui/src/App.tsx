@@ -93,20 +93,24 @@ function App() {
     }
   }
 
+  function replaceSlot(index: number, mealType: MealType, recipeId: string) {
+    try {
+      updatePlan(replacePlanMeal(saved.plan, index, mealType, recipeId))
+      notify(
+        `${mealType === 'lunch' ? 'Obiad zmieniony' : 'Kolacja zmieniona'}. Lista zakupów jest aktualna.`,
+      )
+    } catch (error) {
+      notify((error as Error).message)
+    }
+  }
+
   function rerollSlot(index: number, mealType: MealType) {
     const pool = recipes.filter(r => r.mealType === mealType)
     const currentRecipeId = saved.plan[index][mealType].recipeId
     const recipe = pickRecipe(pool, currentRecipeId)
     if (!recipe) return notify('Brak dań w tej kategorii.')
     if (recipe.id === currentRecipeId) return notify('To jedyny przepis w tej kategorii.')
-    try {
-      updatePlan(replacePlanMeal(saved.plan, index, mealType, recipe.id))
-      notify(
-        `${mealType === 'lunch' ? 'Obiad' : 'Kolacja'} zmieniony. Lista zakupów jest aktualna.`,
-      )
-    } catch (error) {
-      notify((error as Error).message)
-    }
+    replaceSlot(index, mealType, recipe.id)
   }
 
   function addRecipe(recipeId: string, index: number, mealType: MealType) {
@@ -211,6 +215,7 @@ function App() {
             onToggleLock={(index, mealType) =>
               updatePlan(togglePlanLock(saved.plan, index, mealType))
             }
+            onReplaceSlot={replaceSlot}
             onRerollSlot={rerollSlot}
             onSelectRecipe={setSelectedRecipe}
             onNavigateToShopping={() => navigate('shopping')}
