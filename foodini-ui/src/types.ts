@@ -18,6 +18,7 @@ export interface IngredientItem {
   amount: number
   unit: UnitType
   category: ShopCategory
+  optional?: boolean
 }
 
 export interface Recipe {

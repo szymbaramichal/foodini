@@ -55,7 +55,7 @@ The existing stack is React, TypeScript, Vite, Tailwind CSS, and ESLint. Depende
 
 ### Shopping list preparation
 
-- Generate a shopping list from the active meal plan.
+- Generate a shopping list from the active meal plan, excluding ingredients marked as `optional`.
 - Scale each recipe's ingredient quantities by `servings / basePortions`.
 - Merge entries only when they have the same ingredient ID and unit. Keep different units separate unless an explicit conversion exists.
 - Count a batch-cooked meal once, using the total portions prepared. A leftover day must not add the ingredients again.
@@ -106,6 +106,7 @@ These are the intended domain contracts. Keep domain calculations separate from 
 | `amount`   | `number`       | Quantity for the recipe's base portions                                    |
 | `unit`     | `UnitType`     | Measurement unit                                                           |
 | `category` | `ShopCategory` | Shopping aisle category                                                    |
+| `optional` | `boolean?`     | When `true`, shown as optional in recipes and excluded from shopping lists |
 
 `UnitType`: `g`, `ml`, `pcs`, `tbsp`, `tsp`, `clove`, `can`, `pack`, `pinch`. These are code identifiers; display appropriate Polish unit labels in the UI.
 

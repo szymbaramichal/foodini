@@ -238,6 +238,7 @@ export function aggregateShoppingList(plan: MealPlanDay[], recipes: Recipe[]): S
         throw new Error('Liczba porcji musi być większa od zera.')
       }
       for (const ingredient of recipe.ingredients) {
+        if (ingredient.optional) continue
         const id = `${ingredient.id}:${ingredient.unit}`
         const amount = (ingredient.amount * slot.servings) / recipe.basePortions
         const existing = items.get(id)

@@ -49,7 +49,8 @@ export function RecipeDialog({
           `SKŁADNIKI (${portions} ${portionLabel(portions)}):`,
           ...recipe.ingredients.map(item => {
             const scaled = (item.amount * portions) / recipe.basePortions
-            return `• ${item.name} — ${formatAmount(scaled)} ${unitLabels[item.unit]}`
+            const optionalSuffix = item.optional ? ' (opcjonalnie)' : ''
+            return `• ${item.name}${optionalSuffix} — ${formatAmount(scaled)} ${unitLabels[item.unit]}`
           }),
           '',
           'PRZYGOTOWANIE:',
@@ -150,7 +151,12 @@ export function RecipeDialog({
               key={`${item.id}:${item.unit}`}
               className="flex items-center justify-between gap-4 py-3 text-[13px] leading-relaxed sm:text-sm"
             >
-              <span>{item.name}</span>
+              <span>
+                {item.name}
+                {item.optional && (
+                  <span className="ml-1.5 text-xs text-foodini-muted">(opcjonalnie)</span>
+                )}
+              </span>
               <strong className="whitespace-nowrap font-medium">
                 {formatAmount((item.amount * portions) / recipe.basePortions)}{' '}
                 {unitLabels[item.unit]}

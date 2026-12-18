@@ -458,3 +458,51 @@ test('calculateDayCalories computes total calories per person per day correctly'
   }
   assert.equal(calculateDayCalories(unknownDay, recipes), dinner.caloriesKcal)
 })
+
+test('optional ingredients stay in recipes but are excluded from generated shopping lists', () => {
+  const lunchRecipe: Recipe = {
+    ...recipes[0],
+    id: 'test-optional-lunch',
+    mealType: 'lunch',
+    basePortions: 2,
+    ingredients: [
+      { id: 'rice', name: 'Ryż', amount: 100, unit: 'g', category: 'grains_pantry' },
+      {
+        id: 'salt',
+        name: 'Sól',
+        amount: 1,
+        unit: 'pinch',
+        category: 'canned_condiments',
+        optional: true,
+      },
+    ],
+  }
+  const dinnerRecipe: Recipe = {
+    ...recipes[20],
+    id: 'test-optional-dinner',
+    mealType: 'dinner',
+    basePortions: 2,
+    ingredients: [
+      { id: 'bread', name: 'Bułka', amount: 2, unit: 'pcs', category: 'bakery' },
+      {
+        id: 'pepper',
+        name: 'Pieprz',
+        amount: 1,
+        unit: 'pinch',
+        category: 'canned_condiments',
+        optional: true,
+      },
+    ],
+  }
+  const plan = generatePlan(
+    [lunchRecipe, dinnerRecipe],
+    { duration: 3, people: 2, batch: false },
+    [],
+    fixedRandom,
+  )
+  const items = aggregateShoppingList(plan, [lunchRecipe, dinnerRecipe])
+  assert.deepEqual(
+    items.map(item => item.ingredientId),
+    ['rice', 'bread'],
+  )
+})
