@@ -13,6 +13,8 @@ export type IconName =
   | 'cloud'
   | 'sync'
   | 'edit'
+  | 'cart'
+  | 'cartOff'
 
 const paths: Record<IconName, string> = {
   recipes: 'M4 3h4v7a2 2 0 0 1-4 0V3Zm2 9v9M14 3v7h5V3m-2.5 7v11M6 3v6',
@@ -30,6 +32,9 @@ const paths: Record<IconName, string> = {
   cloud: 'M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10Z',
   sync: 'M20 11a8.1 8.1 0 0 0-15.5-2m-.5-5v5h5M4 13a8.1 8.1 0 0 0 15.5 2m.5 5v-5h-5',
   edit: 'M12 20h9M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z',
+  cart: 'M2 3h3l2.2 11.2a2 2 0 0 0 2 1.6h9.7a2 2 0 0 0 2-1.6L22 7H6M9 19a1 1 0 1 1 0 2 1 1 0 0 1 0-2Zm9 0a1 1 0 1 1 0 2 1 1 0 0 1 0-2Z',
+  cartOff:
+    'M3 3l18 18M10 7h12l-1.1 5.5a2 2 0 0 1-.8 1.2M6 8l1.2 6.2a2 2 0 0 0 2 1.6h5.3M9 19a1 1 0 1 1 0 2 1 1 0 0 1 0-2Zm9 0a1 1 0 1 1 0 2 1 1 0 0 1 0-2Z',
 }
 
 export function Icon({

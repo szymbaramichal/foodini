@@ -8,6 +8,7 @@ import type { ShopCategory, ShoppingItem, UnitType } from '../types.ts'
 interface ShoppingViewProps {
   items: ShoppingItem[]
   planDuration: number
+  excludedMealsCount?: number
   onToggleItem: (item: ShoppingItem) => void
   onAddCustomItem: (item: ShoppingItem) => void
   onDeleteCustomItem: (id: string) => void
@@ -18,6 +19,7 @@ interface ShoppingViewProps {
 export function ShoppingView({
   items,
   planDuration,
+  excludedMealsCount = 0,
   onToggleItem,
   onAddCustomItem,
   onDeleteCustomItem,
@@ -146,6 +148,7 @@ export function ShoppingView({
       <div className="my-4 flex items-center justify-between gap-3 text-sm sm:my-5">
         <p className="text-foodini-muted">
           Kupione: {checkedCount} z {items.length}
+          {excludedMealsCount > 0 && ` · Pominięte posiłki: ${excludedMealsCount}`}
         </p>
         <label className="checkbox-label">
           <input
@@ -289,6 +292,11 @@ export function ShoppingView({
             <h2 className="text-base font-semibold sm:text-[17px]">
               {items.length ? 'Wszystko kupione' : 'Lista jest pusta'}
             </h2>
+            {!items.length && excludedMealsCount > 0 && (
+              <p className="mt-2 text-sm text-foodini-muted">
+                Wszystkie posiłki z planu są obecnie wykluczone z listy zakupów.
+              </p>
+            )}
             <button
               className="btn-secondary mt-4"
               onClick={() => (items.length ? setHideChecked(false) : onNavigateToPlanner())}

@@ -44,6 +44,7 @@ export interface MealSlot {
   coversDays: number
   isLeftoverDay: boolean
   isLocked: boolean
+  excludeFromShopping?: boolean
 }
 
 export interface MealPlanDay {

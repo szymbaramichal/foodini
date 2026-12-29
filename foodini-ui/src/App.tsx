@@ -3,12 +3,14 @@ import { recipes } from './data/recipes.ts'
 import {
   aggregateShoppingList,
   generatePlan,
+  isBatchExcludedFromShopping,
   pickRecipe,
   replacePlanMeal,
   retainCheckedItems,
   shoppingSignature,
   toggleItemChecked,
   togglePlanLock,
+  togglePlanShoppingExclusion,
 } from './domain.ts'
 import { loadSavedState, STORAGE_KEY } from './storage.ts'
 import type { MealPlanDay, MealType, Recipe, ShoppingItem, View } from './types.ts'
@@ -70,6 +72,13 @@ function App() {
   const shoppingItems = [...generatedItems, ...saved.customItems]
   const checkedCount = shoppingItems.filter(item => item.isChecked).length
   const unboughtCount = shoppingItems.length - checkedCount
+  const excludedMealsCount = saved.plan.reduce(
+    (sum, day) =>
+      sum +
+      Number(!day.lunch.isLeftoverDay && Boolean(day.lunch.excludeFromShopping)) +
+      Number(!day.dinner.isLeftoverDay && Boolean(day.dinner.excludeFromShopping)),
+    0,
+  )
 
   function navigate(nextView: View) {
     setView(nextView)
@@ -115,12 +124,28 @@ function App() {
 
   function addRecipe(recipeId: string, index: number, mealType: MealType) {
     try {
+      const excluded = isBatchExcludedFromShopping(saved.plan, index, mealType)
       updatePlan(replacePlanMeal(saved.plan, index, mealType, recipeId))
       setSelectedRecipe(null)
       navigate('planner')
-      notify('Przepis dodany do planu. Składniki są już na liście zakupów.')
+      notify(
+        excluded
+          ? 'Przepis dodany do planu (ten posiłek jest wykluczony z listy zakupów).'
+          : 'Przepis dodany do planu. Składniki są już na liście zakupów.',
+      )
     } catch (error) {
       notify((error as Error).message)
+    }
+  }
+
+  function toggleShoppingExclusion(index: number, mealType: MealType) {
+    const wasExcluded = isBatchExcludedFromShopping(saved.plan, index, mealType)
+    updatePlan(togglePlanShoppingExclusion(saved.plan, index, mealType))
+    const isLunch = mealType === 'lunch'
+    if (wasExcluded) {
+      notify(`${isLunch ? 'Obiad wrócił' : 'Kolacja wróciła'} na listę zakupów.`)
+    } else {
+      notify(`${isLunch ? 'Obiad wykluczony' : 'Kolacja wykluczona'} z listy zakupów.`)
     }
   }
 
@@ -215,6 +240,7 @@ function App() {
             onToggleLock={(index, mealType) =>
               updatePlan(togglePlanLock(saved.plan, index, mealType))
             }
+            onToggleExcludeFromShopping={toggleShoppingExclusion}
             onReplaceSlot={replaceSlot}
             onRerollSlot={rerollSlot}
             onSelectRecipe={setSelectedRecipe}
@@ -227,6 +253,7 @@ function App() {
           <ShoppingView
             items={shoppingItems}
             planDuration={saved.plan.length}
+            excludedMealsCount={excludedMealsCount}
             onToggleItem={toggleShoppingItem}
             onAddCustomItem={addCustomItem}
             onDeleteCustomItem={deleteCustomItem}

@@ -53,6 +53,16 @@ export function isBatchLocked(plan: MealPlanDay[], index: number, mealType: Meal
   return plan.slice(start, start + covers).some(day => day[mealType]?.isLocked)
 }
 
+export function isBatchExcludedFromShopping(
+  plan: MealPlanDay[],
+  index: number,
+  mealType: MealType,
+): boolean {
+  const start = getBatchStart(plan, index, mealType)
+  const covers = plan[start]?.[mealType]?.coversDays ?? 1
+  return plan.slice(start, start + covers).some(day => Boolean(day[mealType]?.excludeFromShopping))
+}
+
 export function isSlotLocked(slots: MealSlot[], index: number): boolean {
   const slot = slots[index]
   if (!slot) return false
@@ -205,6 +215,32 @@ export function togglePlanLock(
   })
 }
 
+export function togglePlanShoppingExclusion(
+  plan: MealPlanDay[],
+  index: number,
+  mealType: MealType,
+): MealPlanDay[] {
+  if (!plan[index]) throw new Error('Nie znaleziono dnia w planie.')
+  const start = getBatchStart(plan, index, mealType)
+  const covers = plan[start][mealType].coversDays
+  const excluded = !isBatchExcludedFromShopping(plan, index, mealType)
+  return plan.map((day, dayIndex) => {
+    if (dayIndex >= start && dayIndex < start + covers) {
+      const nextSlot = { ...day[mealType] }
+      if (excluded) {
+        nextSlot.excludeFromShopping = true
+      } else {
+        delete nextSlot.excludeFromShopping
+      }
+      return {
+        ...day,
+        [mealType]: nextSlot,
+      }
+    }
+    return day
+  })
+}
+
 export const shoppingSignature = (item: ShoppingItem) => `${item.amount}:${item.unit}`
 
 export function toggleItemChecked(
@@ -226,7 +262,7 @@ export function aggregateShoppingList(plan: MealPlanDay[], recipes: Recipe[]): S
   for (const day of plan) {
     for (const mealType of ['lunch', 'dinner'] as const) {
       const slot = day[mealType]
-      if (!slot || slot.isLeftoverDay) continue
+      if (!slot || slot.isLeftoverDay || slot.excludeFromShopping) continue
       const recipe = recipes.find(recipe => recipe.id === slot.recipeId)
       if (!recipe) throw new Error('W planie znajduje się nieznany przepis.')
       if (

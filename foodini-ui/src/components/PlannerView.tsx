@@ -1,7 +1,12 @@
 import { useState } from 'react'
 import { Icon } from './Icon.tsx'
 import { MealPickerDialog } from './MealPickerDialog.tsx'
-import { calculateDayCalories, isBatchLocked, portionLabel } from '../domain.ts'
+import {
+  calculateDayCalories,
+  isBatchExcludedFromShopping,
+  isBatchLocked,
+  portionLabel,
+} from '../domain.ts'
 import type { MealPlanDay, MealSlot, MealType, PlanSettings, Recipe } from '../types.ts'
 
 interface MealPlanSlotRowProps {
@@ -10,8 +15,10 @@ interface MealPlanSlotRowProps {
   recipe: Recipe
   dayIndex: number
   isLocked: boolean
+  isExcludedFromShopping: boolean
   onSelectRecipe: (recipe: Recipe) => void
   onToggleLock: () => void
+  onToggleExcludeFromShopping: () => void
   onPickMeal: () => void
   onReroll: () => void
 }
@@ -22,8 +29,10 @@ function MealPlanSlotRow({
   recipe,
   dayIndex,
   isLocked,
+  isExcludedFromShopping,
   onSelectRecipe,
   onToggleLock,
+  onToggleExcludeFromShopping,
   onPickMeal,
   onReroll,
 }: MealPlanSlotRowProps) {
@@ -45,14 +54,23 @@ function MealPlanSlotRow({
         {slotLabel}
       </span>
       <div className="min-w-0 max-sm:col-span-2 max-sm:row-start-2">
-        <h2 className="text-base font-semibold leading-snug sm:text-[17px]">
-          <button
-            className="min-h-[44px] cursor-pointer bg-transparent p-0 text-left text-inherit hover:text-brand"
-            onClick={() => onSelectRecipe(recipe)}
-          >
-            {recipe.name}
-          </button>
-        </h2>
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <h2 className="text-base font-semibold leading-snug sm:text-[17px]">
+            <button
+              className={`min-h-[44px] cursor-pointer bg-transparent p-0 text-left hover:text-brand ${
+                isExcludedFromShopping ? 'text-foodini-muted' : 'text-inherit'
+              }`}
+              onClick={() => onSelectRecipe(recipe)}
+            >
+              {recipe.name}
+            </button>
+          </h2>
+          {isExcludedFromShopping && (
+            <span className="inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-800">
+              Poza listą zakupów
+            </span>
+          )}
+        </div>
         <p className="text-[13px] leading-relaxed text-foodini-muted">
           {slot.isLeftoverDay
             ? `${recipe.caloriesKcal} kcal · ${slot.servings} ${portionLabel(slot.servings)} · porcja z wczoraj (dzień ${dayIndex})`
@@ -62,6 +80,23 @@ function MealPlanSlotRow({
         </p>
       </div>
       <div className="flex gap-1 justify-self-end max-sm:col-start-2 max-sm:row-start-1">
+        <button
+          className={`btn-icon ${
+            isExcludedFromShopping
+              ? 'bg-amber-50 text-amber-800 hover:bg-amber-100 hover:text-amber-900'
+              : ''
+          }`}
+          onClick={onToggleExcludeFromShopping}
+          aria-pressed={isExcludedFromShopping}
+          aria-label={
+            isExcludedFromShopping
+              ? `Przywróć ${slotAccusative} na dzień ${dayIndex + 1} na listę zakupów`
+              : `Wyklucz ${slotAccusative} na dzień ${dayIndex + 1} z listy zakupów`
+          }
+          title={isExcludedFromShopping ? 'Przywróć na listę zakupów' : 'Wyklucz z listy zakupów'}
+        >
+          <Icon name={isExcludedFromShopping ? 'cartOff' : 'cart'} size={18} />
+        </button>
         <button
           className={`btn-icon ${isLocked ? 'bg-brand-light text-brand' : ''}`}
           onClick={onToggleLock}
@@ -106,6 +141,7 @@ interface PlannerViewProps {
   onUpdateSettings: (updater: (prev: PlanSettings) => PlanSettings) => void
   onCreatePlan: () => void
   onToggleLock: (dayIndex: number, mealType: MealType) => void
+  onToggleExcludeFromShopping: (dayIndex: number, mealType: MealType) => void
   onReplaceSlot: (dayIndex: number, mealType: MealType, recipeId: string) => void
   onRerollSlot: (dayIndex: number, mealType: MealType) => void
   onSelectRecipe: (recipe: Recipe) => void
@@ -120,6 +156,7 @@ export function PlannerView({
   onUpdateSettings,
   onCreatePlan,
   onToggleLock,
+  onToggleExcludeFromShopping,
   onReplaceSlot,
   onRerollSlot,
   onSelectRecipe,
@@ -133,6 +170,13 @@ export function PlannerView({
   const activeEditingSlot = editingSlot ? plan[editingSlot.dayIndex]?.[editingSlot.mealType] : null
   const cookingCount = plan.reduce(
     (sum, day) => sum + Number(!day.lunch.isLeftoverDay) + Number(!day.dinner.isLeftoverDay),
+    0,
+  )
+  const excludedCookingCount = plan.reduce(
+    (sum, day) =>
+      sum +
+      Number(!day.lunch.isLeftoverDay && Boolean(day.lunch.excludeFromShopping)) +
+      Number(!day.dinner.isLeftoverDay && Boolean(day.dinner.excludeFromShopping)),
     0,
   )
   const totalDailyCalories = plan.reduce(
@@ -217,13 +261,15 @@ export function PlannerView({
         </button>
         <p className="col-span-full text-[13px] leading-relaxed text-foodini-muted">
           Plan układa obiad i kolację na każdy dzień. Obiady można przygotowywać na dwa dni, a
-          kolacje są zawsze na jeden dzień. Zablokowane posiłki zachowają dania i porcje.
+          kolacje są zawsze na jeden dzień. Zablokowane posiłki zachowają dania i porcje, a ikoną
+          koszyka możesz wykluczyć wybrane posiłki z listy zakupów.
         </p>
       </section>
 
       <div className="my-4 flex items-center justify-between gap-3 text-sm sm:my-5">
         <p className="text-foodini-muted">
           Dni: {plan.length} · Posiłki do przygotowania: {cookingCount}
+          {excludedCookingCount > 0 && ` · Poza listą zakupów: ${excludedCookingCount}`}
           {plan.length > 0 && ` · Średnio: ${averageDailyCalories} kcal / os.`}
         </p>
         <button className="btn-text" onClick={onNavigateToRecipes}>
@@ -241,6 +287,8 @@ export function PlannerView({
             allRecipes.find(recipe => recipe.id === day.dinner.recipeId) || fallbackDinner
           const lunchLocked = isBatchLocked(plan, index, 'lunch')
           const dinnerLocked = isBatchLocked(plan, index, 'dinner')
+          const lunchExcluded = isBatchExcludedFromShopping(plan, index, 'lunch')
+          const dinnerExcluded = isBatchExcludedFromShopping(plan, index, 'dinner')
           const dayCalories = calculateDayCalories(day, allRecipes)
 
           return (
@@ -267,8 +315,10 @@ export function PlannerView({
                   recipe={lunchRecipe}
                   dayIndex={index}
                   isLocked={lunchLocked}
+                  isExcludedFromShopping={lunchExcluded}
                   onSelectRecipe={onSelectRecipe}
                   onToggleLock={() => onToggleLock(index, 'lunch')}
+                  onToggleExcludeFromShopping={() => onToggleExcludeFromShopping(index, 'lunch')}
                   onPickMeal={() => setEditingSlot({ dayIndex: index, mealType: 'lunch' })}
                   onReroll={() => onRerollSlot(index, 'lunch')}
                 />
@@ -278,8 +328,10 @@ export function PlannerView({
                   recipe={dinnerRecipe}
                   dayIndex={index}
                   isLocked={dinnerLocked}
+                  isExcludedFromShopping={dinnerExcluded}
                   onSelectRecipe={onSelectRecipe}
                   onToggleLock={() => onToggleLock(index, 'dinner')}
+                  onToggleExcludeFromShopping={() => onToggleExcludeFromShopping(index, 'dinner')}
                   onPickMeal={() => setEditingSlot({ dayIndex: index, mealType: 'dinner' })}
                   onReroll={() => onRerollSlot(index, 'dinner')}
                 />

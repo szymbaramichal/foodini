@@ -18,7 +18,7 @@ The frontend in `foodini-ui/` is a working browser-only proof of concept with a 
   - **Dinners (`Kolacje`)**: ham and vegetable sandwiches, keto waffles with berries and whipped cream, kefir pancakes with apple and banana, tuna and egg paste sandwiches, avocado paste and cherry tomato sandwiches, feta salad with mustard vinaigrette, grilled halloumi salad with honey-lemon dressing, smoked salmon salad with dill, roasted vegetable cream soup with ricotta, fruit bowl with nuts and seeds, frankfurters with buns and sauces, coconut yogurt with fruit and granola, berry and oat smoothie with coconut yogurt, and pasta with apples and cinnamon.
 - Recipe search by name or ingredient (including searches without Polish accents), organized into two main tabs: dinners and lunches (`Kolacje` and `Obiady`). All recipes are low GI, so tag filter buttons are omitted from the main page.
 - Recipe details with ingredient quantities scaled to the selected portions.
-- A 3–7 day planner with two meal slots per day (lunch and dinner), 1–8 portions per meal, daily calories per person, optional two-day batches for lunches (dinners are always made fresh for one day), meal re-rolling, manual meal selection via a searchable picker, and locks that preserve a whole batch.
+- A 3–7 day planner with two meal slots per day (lunch and dinner), 1–8 portions per meal, daily calories per person, optional two-day batches for lunches (dinners are always made fresh for one day), meal re-rolling, manual meal selection via a searchable picker, locks that preserve a whole batch, and per-meal shopping list exclusion toggles (applied to a whole batch for two-day lunches).
 - Shopping lists grouped by aisle, checkboxes, custom products with quantities and categories, clipboard copying, Web Share API export (to Google Keep, Apple Notes, or messaging), and text-file download.
 - Browser `localStorage` persistence with optional cross-device cloud synchronization backed by Cloudflare Pages Functions and Cloudflare D1 (SQLite), secured with a household sync key and protected against database flooding.
 - Responsive layouts with three simple tabs in a sticky header, sync status pill indicator, compact recipe rows, and a shopping checklist. The custom-product form expands under `Dodaj produkt`.
@@ -55,7 +55,7 @@ The existing stack is React, TypeScript, Vite, Tailwind CSS, and ESLint. Depende
 
 ### Shopping list preparation
 
-- Generate a shopping list from the active meal plan, excluding ingredients marked as `optional`.
+- Generate a shopping list from the active meal plan, excluding ingredients marked as `optional` and meals marked as excluded from the shopping list (`excludeFromShopping`).
 - Scale each recipe's ingredient quantities by `servings / basePortions`.
 - Merge entries only when they have the same ingredient ID and unit. Keep different units separate unless an explicit conversion exists.
 - Count a batch-cooked meal once, using the total portions prepared. A leftover day must not add the ingredients again.
@@ -124,13 +124,14 @@ These are the intended domain contracts. Keep domain calculations separate from 
 
 ### Meal slot (`MealSlot`)
 
-| Field           | Type      | Meaning                                              |
-| --------------- | --------- | ---------------------------------------------------- |
-| `recipeId`      | `string`  | Reference to `Recipe.id`                             |
-| `servings`      | `number`  | Total portions prepared on a cooking day             |
-| `coversDays`    | `number`  | `1` for one day or `2` for a two-day batch           |
-| `isLeftoverDay` | `boolean` | Whether this slot consumes the preceding day's batch |
-| `isLocked`      | `boolean` | Whether plan regeneration must preserve this entry   |
+| Field                 | Type       | Meaning                                                         |
+| --------------------- | ---------- | --------------------------------------------------------------- |
+| `recipeId`            | `string`   | Reference to `Recipe.id`                                        |
+| `servings`            | `number`   | Total portions prepared on a cooking day                        |
+| `coversDays`          | `number`   | `1` for one day or `2` for a two-day batch                      |
+| `isLeftoverDay`       | `boolean`  | Whether this slot consumes the preceding day's batch            |
+| `isLocked`            | `boolean`  | Whether plan regeneration must preserve this entry              |
+| `excludeFromShopping` | `boolean?` | When `true`, skips this meal's ingredients in the shopping list |
 
 ### Meal plan day (`MealPlanDay`)
 

@@ -6,6 +6,7 @@ import {
   calculateDayCalories,
   filterRecipes,
   generatePlan,
+  isBatchExcludedFromShopping,
   isBatchLocked,
   pickRecipe,
   replacePlanMeal,
@@ -13,6 +14,7 @@ import {
   shoppingSignature,
   toggleItemChecked,
   togglePlanLock,
+  togglePlanShoppingExclusion,
 } from '../src/domain.ts'
 import { createInitialState, parseSavedState } from '../src/storage.ts'
 import type { Recipe } from '../src/types.ts'
@@ -505,4 +507,113 @@ test('optional ingredients stay in recipes but are excluded from generated shopp
     items.map(item => item.ingredientId),
     ['rice', 'bread'],
   )
+})
+
+test('excluding a dinner omits its ingredients from shopping list while preserving calories', () => {
+  const lunch = recipes.find(r => r.id === 'chickpea-curry')!
+  const dinner = recipes.find(r => r.id === 'veggie-ham-sandwiches')!
+  const plan = generatePlan(
+    [lunch, dinner],
+    { duration: 3, people: 2, batch: false },
+    [],
+    fixedRandom,
+  )
+
+  const excludedPlan = togglePlanShoppingExclusion(plan, 0, 'dinner')
+  assert.equal(isBatchExcludedFromShopping(excludedPlan, 0, 'dinner'), true)
+  assert.equal(isBatchExcludedFromShopping(excludedPlan, 1, 'dinner'), false)
+  assert.equal(
+    calculateDayCalories(excludedPlan[0], [lunch, dinner]),
+    lunch.caloriesKcal + dinner.caloriesKcal,
+  )
+
+  // veggie-ham-sandwiches has 100g ham for 2 servings; 2 remaining dinners = 200g instead of 300g
+  const items = aggregateShoppingList(excludedPlan, [lunch, dinner])
+  assert.equal(items.find(item => item.ingredientId === 'sliced-ham')?.amount, 200)
+
+  // Toggling again restores the dinner to the shopping list
+  const restoredPlan = togglePlanShoppingExclusion(excludedPlan, 0, 'dinner')
+  assert.equal(isBatchExcludedFromShopping(restoredPlan, 0, 'dinner'), false)
+  assert.equal(restoredPlan[0].dinner.excludeFromShopping, undefined)
+  const restoredItems = aggregateShoppingList(restoredPlan, [lunch, dinner])
+  assert.equal(restoredItems.find(item => item.ingredientId === 'sliced-ham')?.amount, 300)
+})
+
+test('excluding a two-day lunch batch updates both days and works from leftover day too', () => {
+  const lunch = recipes.find(r => r.id === 'beef-stew')!
+  const dinner = recipes.find(r => r.id === 'veggie-ham-sandwiches')!
+  const plan = generatePlan(
+    [lunch, dinner],
+    { duration: 3, people: 2, batch: true },
+    [],
+    fixedRandom,
+  )
+
+  // Toggle from day 2 (leftover day of the 2-day batch covering days 1 and 2)
+  const excludedPlan = togglePlanShoppingExclusion(plan, 1, 'lunch')
+  assert.equal(excludedPlan[0].lunch.excludeFromShopping, true)
+  assert.equal(excludedPlan[1].lunch.excludeFromShopping, true)
+  assert.equal(isBatchExcludedFromShopping(excludedPlan, 0, 'lunch'), true)
+  assert.equal(isBatchExcludedFromShopping(excludedPlan, 1, 'lunch'), true)
+  assert.equal(isBatchExcludedFromShopping(excludedPlan, 2, 'lunch'), false)
+
+  // Only day 3 (2 portions = 400g beef) remains on the shopping list instead of 6 portions (1200g)
+  const items = aggregateShoppingList(excludedPlan, [lunch, dinner])
+  assert.equal(items.find(item => item.ingredientId === 'beef-stew')?.amount, 400)
+
+  // Validated saved state accepts matching batch exclusion and preserves it on locked regeneration
+  const lockedAndExcluded = togglePlanLock(excludedPlan, 0, 'lunch')
+  assert.doesNotThrow(() =>
+    parseSavedState(JSON.stringify({ ...createInitialState(), plan: lockedAndExcluded })),
+  )
+  const regenerated = generatePlan(
+    [lunch, dinner],
+    { duration: 3, people: 2, batch: true },
+    lockedAndExcluded,
+    fixedRandom,
+  )
+  assert.equal(regenerated[0].lunch.excludeFromShopping, true)
+  assert.equal(regenerated[1].lunch.excludeFromShopping, true)
+})
+
+test('storage validation rejects invalid or mismatched excludeFromShopping flags', () => {
+  const invalidType = createInitialState()
+  ;(invalidType.plan[0].dinner as unknown as Record<string, unknown>).excludeFromShopping = 'yes'
+  assert.throws(() => parseSavedState(JSON.stringify(invalidType)), /Invalid meal slot/)
+
+  const mismatchedBatch = createInitialState()
+  mismatchedBatch.plan[0].lunch.excludeFromShopping = true
+  // Day 1 is leftover day of day 0 batch in initial state (batch: true)
+  assert.equal(mismatchedBatch.plan[1].lunch.isLeftoverDay, true)
+  assert.throws(() => parseSavedState(JSON.stringify(mismatchedBatch)), /Orphan leftover/)
+})
+
+test('excluding a meal resets checks on changed ingredients and keeps checks on unchanged ones', () => {
+  const lunch: Recipe = {
+    ...recipes[0],
+    id: 'test-excl-lunch',
+    mealType: 'lunch',
+    basePortions: 2,
+    ingredients: [{ id: 'rice', name: 'Ryż', amount: 100, unit: 'g', category: 'grains_pantry' }],
+  }
+  const dinner: Recipe = {
+    ...recipes[20],
+    id: 'test-excl-dinner',
+    mealType: 'dinner',
+    basePortions: 2,
+    ingredients: [{ id: 'bread', name: 'Bułka', amount: 2, unit: 'pcs', category: 'bakery' }],
+  }
+  const plan = generatePlan(
+    [lunch, dinner],
+    { duration: 3, people: 2, batch: false },
+    [],
+    fixedRandom,
+  )
+  const items = aggregateShoppingList(plan, [lunch, dinner])
+  const checked = Object.fromEntries(items.map(item => [item.id, shoppingSignature(item)]))
+
+  const excludedDinnerPlan = togglePlanShoppingExclusion(plan, 0, 'dinner')
+  const retained = retainCheckedItems(excludedDinnerPlan, [lunch, dinner], checked)
+  assert.equal(retained['rice:g'], checked['rice:g'])
+  assert.equal(retained['bread:pcs'], undefined)
 })

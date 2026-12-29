@@ -105,6 +105,7 @@ export function parseSavedState(text: string): SavedState {
         (slot.coversDays !== 1 && slot.coversDays !== 2) ||
         typeof slot.isLeftoverDay !== 'boolean' ||
         typeof slot.isLocked !== 'boolean' ||
+        (slot.excludeFromShopping !== undefined && typeof slot.excludeFromShopping !== 'boolean') ||
         (mealType === 'dinner' && (slot.coversDays !== 1 || slot.isLeftoverDay))
       )
         throw new Error('Invalid meal slot')
@@ -117,7 +118,9 @@ export function parseSavedState(text: string): SavedState {
           plan[index - 1][mealType].recipeId !== slot.recipeId ||
           slot.coversDays !== 1 ||
           plan[index - 1][mealType].servings !== (slot.servings as number) * 2 ||
-          plan[index - 1][mealType].isLocked !== slot.isLocked)
+          plan[index - 1][mealType].isLocked !== slot.isLocked ||
+          Boolean(plan[index - 1][mealType].excludeFromShopping) !==
+            Boolean(slot.excludeFromShopping))
       )
         throw new Error('Orphan leftover')
 

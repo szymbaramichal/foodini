@@ -7,7 +7,7 @@ import {
   parseCliArgs,
 } from '../scripts/get-shopping-list.ts'
 import { createInitialState } from '../src/storage.ts'
-import { shoppingSignature } from '../src/domain.ts'
+import { shoppingSignature, togglePlanShoppingExclusion } from '../src/domain.ts'
 import type { ShoppingItem } from '../src/types.ts'
 
 test('normalizeSyncUrl correctly normalizes endpoints', () => {
@@ -253,4 +253,41 @@ test('formatShoppingListText formats shopping list with categories and counts', 
   assert.match(text, /• Cebula: 3 szt\./)
   assert.match(text, /🥩 Mięso, ryby i tofu:/)
   assert.match(text, /• Pierś z kurczaka: 500 g/)
+})
+
+test('fetchShoppingList omits meals excluded from the shopping list', async () => {
+  const fullState = createInitialState()
+  const excludedState = {
+    ...fullState,
+    plan: fullState.plan
+      .map((_, index) => index)
+      .reduce(
+        (plan, dayIndex) => togglePlanShoppingExclusion(plan, dayIndex, 'dinner'),
+        fullState.plan,
+      ),
+  }
+
+  const mockFull = async () =>
+    new Response(JSON.stringify({ exists: true, state: fullState, updatedAt: 1731097800000 }), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json' },
+    })
+  const mockExcluded = async () =>
+    new Response(JSON.stringify({ exists: true, state: excludedState, updatedAt: 1731097800000 }), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json' },
+    })
+
+  const fullResult = await fetchShoppingList({
+    url: 'https://test.dev',
+    key: 'household-sync-secret',
+    fetchFn: mockFull as unknown as typeof fetch,
+  })
+  const excludedResult = await fetchShoppingList({
+    url: 'https://test.dev',
+    key: 'household-sync-secret',
+    fetchFn: mockExcluded as unknown as typeof fetch,
+  })
+
+  assert.ok(excludedResult.counts.total < fullResult.counts.total)
 })
